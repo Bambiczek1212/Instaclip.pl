@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaClip - Media Społecznościowe</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Ukrycie paska przewijania */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-white font-sans h-screen flex flex-col justify-between overflow-hidden">
+
+    <!-- EKRAN LOGOWANIA / REJESTRACJI -->
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-gray-950 flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-2xl">
+            <div class="text-center mb-6">
+                <i class="fa-brands fa-instagram text-5xl text-pink-500 mb-2"></i>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent">InstaClip</h1>
+                <p id="auth-subtitle" class="text-gray-400 text-sm mt-1">Stwórz konto, aby nagrywać i oglądać filmy</p>
+            </div>
+
+            <!-- Formularz Logowania -->
+            <form id="login-form" class="space-y-4" onsubmit="handleLogin(event)">
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">NICK</label>
+                    <input type="text" id="login-username" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Wpisz swój nick">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">HASŁO</label>
+                    <input type="password" id="login-password" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 font-semibold py-2 rounded-lg text-sm hover:opacity-90 transition">Zaloguj się</button>
+                <div class="text-center mt-4">
+                    <button type="button" onclick="toggleAuthMode(false)" class="text-xs text-pink-400 hover:underline">Nie masz konta? Zarejestruj się</button>
+                </div>
+            </form>
+
+            <!-- Formularz Rejestracji -->
+            <form id="register-form" class="space-y-4 hidden" onsubmit="handleRegister(event)">
+                <div class="flex justify-center mb-2">
+                    <div class="relative w-20 h-20">
+                        <img id="avatar-preview" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" class="w-20 h-20 rounded-full object-cover border-2 border-pink-500">
+                        <label for="avatar-input" class="absolute bottom-0 right-0 bg-pink-500 p-1.5 rounded-full text-xs cursor-pointer shadow-lg hover:bg-pink-600">
+                            <i class="fa-solid fa-camera text-white"></i>
+                        </label>
+                        <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="previewImage(event)">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">NICK</label>
+                    <input type="text" id="reg-username" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Wybierz unikalny nick">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">HASŁO</label>
+                    <input type="password" id="reg-password" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Ustal bezpieczne hasło">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">OPIS PROFILU (BIO)</label>
+                    <textarea id="reg-bio" rows="2" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Napisz coś o sobie..."></textarea>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 font-semibold py-2 rounded-lg text-sm hover:opacity-90 transition">Utwórz konto</button>
+                <div class="text-center mt-4">
+                    <button type="button" onclick="toggleAuthMode(true)" class="text-xs text-pink-400 hover:underline">Masz już konto? Zaloguj się</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- GŁÓWNA ZAWARTOŚĆ APLIKACJI -->
+    <main class="flex-1 relative max-w-md w-full mx-auto bg-black h-full overflow-hidden">
+
+        <!-- WIDOK 1: FEED / REELS (GŁÓWNA STRONA FILMIKÓW) -->
+        <section id="view-feed" class="h-full w-full overflow-y-scroll snap-y snap-mandatory no-scrollbar relative">
+            <!-- Tutaj są generowane filmy -->
+        </section>
+
+        <!-- WIDOK 2: SZUKAJ / LUPA -->
+        <section id="view-search" class="h-full w-full bg-gray-950 p-4 hidden overflow-y-auto">
+            <h2 class="text-xl font-bold mb-4">Wyszukaj konta</h2>
+            <div class="relative mb-6">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+                <input type="text" id="search-input" onkeyup="searchAccounts()" class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-pink-500" placeholder="Szukaj po nicku...">
+            </div>
+            <div id="search-results" class="space-y-3">
+                <!-- Wyniki wyszukiwania -->
+            </div>
+        </section>
+
+        <!-- WIDOK 3: DODAJ FILM / TWORZENIE -->
+        <section id="view-add" class="h-full w-full bg-gray-950 p-6 hidden overflow-y-auto">
+            <h2 class="text-xl font-bold mb-4">Dodaj nowy film</h2>
+            <form onsubmit="handleUploadVideo(event)" class="space-y-4">
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">WYBIERZ PLIK WIDEO Z URZĄDZENIA</label>
+                    <input type="file" id="video-file-input" accept="video/*" required class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-sm text-gray-300">
+                </div>
+
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">TYTUŁ FILMU</label>
+                    <input type="text" id="video-title" required class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Podaj tytuł filmu...">
+                </div>
+
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">OPIS FILMU</label>
+                    <textarea id="video-desc" rows="3" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white" placeholder="Napisz krótki opis, dodaj tagi..."></textarea>
+                </div>
+
+                <div>
+                    <label class="text-xs text-gray-400 font-semibold mb-1 block">WIDOCZNOŚĆ FILMU</label>
+                    <select id="video-visibility" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-500 text-white">
+                        <option value="public">🌐 Publiczny (Każdy może obejrzeć)</option>
+                        <option value="private">🔒 Prywatny (Tylko Ty możesz obejrzeć)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 font-semibold py-2.5 rounded-lg text-sm hover:opacity-90 transition">Opublikuj film</button>
+            </form>
+        </section>
+
+        <!-- WIDOK 4: PROFIL (TWÓJ LUB INNEJ OSOBY) -->
+        <section id="view-profile" class="h-full w-full bg-gray-950 p-4 hidden overflow-y-auto">
+            <div class="border-b border-gray-800 pb-4 mb-4">
+                <div class="flex items-center justify-between">
+                    <img id="profile-avatar" src="" class="w-16 h-16 rounded-full object-cover border-2 border-pink-500">
+                    
+                    <!-- Liczniki Obserwujących i Obserwowanych -->
+                    <div class="flex space-x-4 text-center">
+                        <div>
+                            <span id="profile-posts-count" class="block font-bold text-sm">0</span>
+                            <span class="text-[10px] text-gray-400">Posty</span>
+                        </div>
+                        <div>
+                            <span id="profile-followers-count" class="block font-bold text-sm">0</span>
+                            <span class="text-[10px] text-gray-400">Obs</span>
+                        </div>
+                        <div>
+                            <span id="profile-following-count" class="block font-bold text-sm">0</span>
+                            <span class="text-[10px] text-gray-400">Obserwuje</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h2 id="profile-username" class="text-base font-bold">@nick</h2>
+                    <p id="profile-bio" class="text-xs text-gray-300 mt-1">Opis profilu...</p>
+                </div>
+
+                <!-- Przyciski akcji na profilu -->
+                <div class="mt-4 flex space-x-2">
+                    <button id="follow-btn" onclick="toggleFollow()" class="hidden flex-1 bg-pink-500 hover:bg-pink-600 font-semibold py-1.5 text-xs rounded-lg transition">Zaobserwuj</button>
+                    <button id="logout-btn" onclick="logout()" class="hidden flex-1 bg-gray-800 hover:bg-gray-700 text-red-400 font-semibold py-1.5 text-xs rounded-lg border border-gray-700">Wyloguj się</button>
+                </div>
+            </div>
+
+            <!-- Zakładki profilu: Własne / Zapisane -->
+            <div class="flex justify-around border-b border-gray-800 mb-4 pb-2">
+                <button onclick="switchProfileTab('my')" id="tab-btn-my" class="text-xs font-semibold text-pink-500 border-b-2 border-pink-500 pb-1">
+                    <i class="fa-solid fa-grid-2 text-sm mr-1"></i> Filmy
+                </button>
+                <button onclick="switchProfileTab('saved')" id="tab-btn-saved" class="text-xs font-semibold text-gray-400 pb-1">
+                    <i class="fa-solid fa-bookmark text-sm mr-1"></i> Zapisane
+                </button>
+            </div>
+
+            <!-- Siatka filmów -->
+            <div id="profile-videos-grid" class="grid grid-cols-3 gap-2">
+                <!-- Miniaturki filmów zostaną załadowane tutaj -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DOLNY PASEK NAWIGACJI -->
+    <nav class="bg-gray-950 border-t border-gray-800 max-w-md w-full mx-auto flex justify-around items-center py-3 px-2 z-40">
+        <button onclick="switchTab('feed')" class="flex flex-col items-center text-pink-500 hover:text-pink-400 transition" id="nav-feed">
+            <i class="fa-solid fa-house text-xl"></i>
+            <span class="text-[10px] mt-1">Główna</span>
+        </button>
+        <button onclick="switchTab('search')" class="flex flex-col items-center text-gray-400 hover:text-pink-400 transition" id="nav-search">
+            <i class="fa-solid fa-magnifying-glass text-xl"></i>
+            <span class="text-[10px] mt-1">Lupa</span>
+        </button>
+        <button onclick="switchTab('add')" class="flex flex-col items-center text-gray-400 hover:text-pink-400 transition" id="nav-add">
+            <i class="fa-solid fa-square-plus text-2xl"></i>
+            <span class="text-[10px] mt-1">Dodaj</span>
+        </button>
+        <button onclick="switchTab('profile')" class="flex flex-col items-center text-gray-400 hover:text-pink-400 transition" id="nav-profile">
+            <i class="fa-solid fa-user text-xl"></i>
+            <span class="text-[10px] mt-1">Profil</span>
+        </button>
+    </nav>
+
+    <!-- MODAL POJEDYNCZEGO FILMU ORAZ LINKU -->
+    <div id="share-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 w-full max-w-sm text-center">
+            <i class="fa-solid fa-circle-check text-green-500 text-4xl mb-3"></i>
+            <h3 class="text-lg font-bold mb-1">Film opublikowany!</h3>
+            <p class="text-xs text-gray-400 mb-4">Twój unikalny wygenerowany link do filmu:</p>
+            <input type="text" id="generated-link-input" readonly class="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-xs text-pink-400 font-mono text-center mb-4">
+            <div class="flex space-x-2">
+                <button onclick="copyGeneratedLink()" class="flex-1 bg-pink-500 hover:bg-pink-600 text-xs font-semibold py-2 rounded-lg transition">Skopiuj link</button>
+                <button onclick="closeShareModal()" class="flex-1 bg-gray-800 hover:bg-gray-700 text-xs font-semibold py-2 rounded-lg border border-gray-700">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KOMENTARZY -->
+    <div id="comments-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex justify-center items-end">
+        <div class="bg-gray-900 w-full max-w-md rounded-t-2xl p-4 max-h-[70vh] flex flex-col">
+            <div class="flex justify-between items-center pb-2 border-b border-gray-800">
+                <h3 class="font-bold text-sm">Komentarze</h3>
+                <button onclick="closeComments()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="comments-list" class="flex-1 overflow-y-auto py-3 space-y-3">
+                <!-- Lista komentarzy -->
+            </div>
+            <div class="flex items-center space-x-2 pt-2 border-t border-gray-800">
+                <input type="text" id="comment-input" class="flex-1 bg-gray-800 text-sm border border-gray-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-pink-500" placeholder="Napisz komentarz...">
+                <button onclick="addComment()" class="bg-pink-500 hover:bg-pink-600 px-4 py-2 rounded-lg text-sm font-semibold">Wyślij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PODGLĄDU FILMU -->
+    <div id="single-video-modal" class="fixed inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center p-2">
+        <button onclick="closeSingleVideo()" class="absolute top-4 right-4 z-50 text-white text-2xl bg-gray-800/60 p-2 rounded-full w-10 h-10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        <div id="single-video-container" class="w-full max-w-md h-[80vh] bg-black rounded-xl overflow-hidden relative">
+            <!-- Podgląd filmu -->
+        </div>
+    </div>
+
+    <!-- SKRYPT LOGIKI APLIKACJI -->
+    <script>
+        // Pusta baza na start (brak sztucznych botów)
+        let users = JSON.parse(localStorage.getItem('instaclip_users')) || [];
+        let videos = JSON.parse(localStorage.getItem('instaclip_videos')) || [];
+
+        let currentUser = localStorage.getItem('instaclip_current_user') || null;
+        let viewedProfileUser = null;
+        let activeCommentVideoId = null;
+        let currentProfileTab = 'my';
+        let tempAvatarData = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+
+        // LOGOWANIE I REJESTRACJA
+        function toggleAuthMode(showLogin) {
+            if (showLogin) {
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('auth-subtitle').innerText = 'Zaloguj się do swojego konta';
+            } else {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+                document.getElementById('auth-subtitle').innerText = 'Stwórz swój profil';
+            }
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    tempAvatarData = e.target.result;
+                    document.getElementById('avatar-preview').src = tempAvatarData;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const bio = document.getElementById('reg-bio').value.trim();
+
+            if (users.some(u => u.username === username)) {
+                alert('Taki nick jest już zajęty!');
+                return;
+            }
+
+            const newUser = {
+                username,
+                password,
+                avatar: tempAvatarData,
+                bio,
+                followers: [],
+                following: [],
+                savedVideos: []
+            };
+
+            users.push(newUser);
+            localStorage.setItem('instaclip_users', JSON.stringify(users));
+
+            loginUser(username);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                loginUser(username);
+            } else {
+                alert('Niepoprawny nick lub hasło!');
+            }
+        }
+
+        function loginUser(username) {
+            currentUser = username;
+            localStorage.setItem('instaclip_current_user', currentUser);
+            document.getElementById('auth-screen').classList.add('hidden');
+            renderFeed();
+            switchTab('feed');
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('instaclip_current_user');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            toggleAuthMode(true);
+        }
+
+        // NAWIGACJA
+        function switchTab(tab) {
+            const views = ['feed', 'search', 'add', 'profile'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('text-pink-500');
+                document.getElementById(`nav-${v}`).classList.add('text-gray-400');
+            });
+
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            document.getElementById(`nav-${tab}`).classList.add('text-pink-500');
+            document.getElementById(`nav-${tab}`).classList.remove('text-gray-400');
+
+            if (tab === 'feed') renderFeed();
+            if (tab === 'profile') renderProfile(currentUser);
+        }
+
+        // GŁÓWNY FEED
+        function renderFeed() {
+            const feedContainer = document.getElementById('view-feed');
+            feedContainer.innerHTML = '';
+
+            const visibleVideos = videos.filter(v => v.visibility === 'public' || v.author === currentUser);
+
+            if (visibleVideos.length === 0) {
+                feedContainer.innerHTML = `
+                    <div class="h-full flex flex-col justify-center items-center text-gray-500 p-6 text-center">
+                        <i class="fa-solid fa-video text-5xl mb-3 text-gray-700"></i>
+                        <p class="text-sm font-semibold text-gray-400">Brak dostępnych filmów</p>
+                        <p class="text-xs text-gray-600 mt-1">Naciskając przycisk "+" możesz nagrać lub wybrać film i go opublikować!</p>
+                    </div>`;
+                return;
+            }
+
+            visibleVideos.forEach(v => {
+                feedContainer.appendChild(createVideoCard(v));
+            });
+        }
+
+        // KREATOR KARTY FILMU
+        function createVideoCard(v) {
+            const authorData = users.find(u => u.username === v.author) || { avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150' };
+            const me = users.find(u => u.username === currentUser);
+            const isLiked = v.likes.includes(currentUser);
+            const isSaved = me && me.savedVideos && me.savedVideos.includes(v.id);
+
+            const card = document.createElement('div');
+            card.className = "h-full w-full snap-start relative bg-black flex items-center justify-center";
+            card.innerHTML = `
+                <video src="${v.url}" class="w-full h-full object-cover" loop onclick="this.paused ? this.play() : this.pause()"></video>
+
+                <!-- Prawy panel reakcji -->
+                <div class="absolute right-3 bottom-20 flex flex-col items-center space-y-5 z-20">
+                    <button onclick="toggleLike(${v.id})" class="flex flex-col items-center">
+                        <i class="fa-solid fa-heart text-2xl ${isLiked ? 'text-red-500' : 'text-white'} transition"></i>
+                        <span class="text-xs font-semibold mt-1 text-white">${v.likes.length}</span>
+                    </button>
+
+                    <button onclick="openComments(${v.id})" class="flex flex-col items-center text-white">
+                        <i class="fa-solid fa-comment text-2xl"></i>
+                        <span class="text-xs font-semibold mt-1">${v.comments.length}</span>
+                    </button>
+
+                    <button onclick="toggleSave(${v.id})" class="flex flex-col items-center text-white">
+                        <i class="fa-solid fa-bookmark text-2xl ${isSaved ? 'text-yellow-400' : 'text-white'}"></i>
+                    </button>
+
+                    <button onclick="shareVideo('${v.shareLink}')" class="flex flex-col items-center text-white">
+                        <i class="fa-solid fa-share text-2xl"></i>
+                    </button>
+                </div>
+
+                <!-- Dolne informacje o twórcie oraz tytuł filmu -->
+                <div class="absolute bottom-4 left-4 right-16 z-20">
+                    <div class="flex items-center space-x-2 mb-2 cursor-pointer" onclick="viewUserProfile('${v.author}')">
+                        <img src="${authorData.avatar}" class="w-9 h-9 rounded-full border border-pink-500 object-cover">
+                        <span class="font-bold text-sm text-white">@${v.author}</span>
+                    </div>
+                    <h3 class="font-bold text-sm text-pink-400">${v.title}</h3>
+                    <p class="text-xs text-gray-200 line-clamp-2 mt-0.5">${v.desc}</p>
+                </div>
+
+                <!-- Przyciemnienie dla czytelności -->
+                <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/80 pointer-events-none"></div>
+            `;
+            return card;
+        }
+
+        // AKCJE FILMU (LIKE, SAVE, SHARE)
+        function toggleLike(videoId) {
+            const video = videos.find(v => v.id === videoId);
+            if (!video) return;
+
+            const index = video.likes.indexOf(currentUser);
+            if (index > -1) {
+                video.likes.splice(index, 1);
+            } else {
+                video.likes.push(currentUser);
+            }
+            localStorage.setItem('instaclip_videos', JSON.stringify(videos));
+            renderFeed();
+        }
+
+        function toggleSave(videoId) {
+            const me = users.find(u => u.username === currentUser);
+            if (!me) return;
+
+            if (!me.savedVideos) me.savedVideos = [];
+
+            const index = me.savedVideos.indexOf(videoId);
+            if (index > -1) {
+                me.savedVideos.splice(index, 1);
+                alert('Usunięto z zapisanych.');
+            } else {
+                me.savedVideos.push(videoId);
+                alert('Zapisano film w Twojej kolekcji!');
+            }
+
+            localStorage.setItem('instaclip_users', JSON.stringify(users));
+            renderFeed();
+        }
+
+        function shareVideo(shareLink) {
+            navigator.clipboard.writeText(shareLink);
+            alert(`Skopiowano link do filmu: ${shareLink}`);
+        }
+
+        // PUBLIKACJA FILMU (AUTOMATYCZNY LINK I TYTUŁ)
+        function handleUploadVideo(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('video-file-input');
+            const title = document.getElementById('video-title').value.trim();
+            const desc = document.getElementById('video-desc').value.trim();
+            const visibility = document.getElementById('video-visibility').value;
+
+            if (fileInput.files.length === 0) {
+                alert('Proszę wybrać plik wideo!');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const videoUrl = URL.createObjectURL(file);
+            const videoId = Date.now();
+            
+            // Automatycznie generowany link do filmu
+            const generatedShareLink = `https://instaclip.app/v/${videoId}`;
+
+            const newVideo = {
+                id: videoId,
+                author: currentUser,
+                title: title,
+                url: videoUrl,
+                shareLink: generatedShareLink,
+                desc: desc,
+                visibility: visibility,
+                likes: [],
+                comments: []
+            };
+
+            videos.unshift(newVideo);
+            localStorage.setItem('instaclip_videos', JSON.stringify(videos));
+
+            e.target.reset();
+
+            // Pokaż powiadomienie z wygenerowanym linkiem
+            document.getElementById('generated-link-input').value = generatedShareLink;
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function copyGeneratedLink() {
+            const linkInput = document.getElementById('generated-link-input');
+            navigator.clipboard.writeText(linkInput.value);
+            alert('Link został skopiowany do schowka!');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+            switchTab('profile');
+        }
+
+        // KOMENTARZE
+        function openComments(videoId) {
+            activeCommentVideoId = videoId;
+            const video = videos.find(v => v.id === videoId);
+            const list = document.getElementById('comments-list');
+            list.innerHTML = '';
+
+            video.comments.forEach(c => {
+                const commentEl = document.createElement('div');
+                commentEl.className = 'text-xs bg-gray-800 p-2 rounded-lg';
+                commentEl.innerHTML = `<span class="font-bold text-pink-400">@${c.author}:</span> <span class="text-gray-200">${c.text}</span>`;
+                list.appendChild(commentEl);
+            });
+
+            document.getElementById('comments-modal').classList.remove('hidden');
+        }
+
+        function closeComments() {
+            document.getElementById('comments-modal').classList.add('hidden');
+        }
+
+        function addComment() {
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text || !activeCommentVideoId) return;
+
+            const video = videos.find(v => v.id === activeCommentVideoId);
+            video.comments.push({ author: currentUser, text });
+            localStorage.setItem('instaclip_videos', JSON.stringify(videos));
+
+            input.value = '';
+            openComments(activeCommentVideoId);
+            renderFeed();
+        }
+
+        // WYSZUKIWARKA INNYCH KONT
+        function searchAccounts() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('search-results');
+            resultsContainer.innerHTML = '';
+
+            if(!query) return;
+
+            const filteredUsers = users.filter(u => u.username.toLowerCase().includes(query));
+
+            if(filteredUsers.length === 0) {
+                resultsContainer.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">Nie znaleziono takiego konta.</p>`;
+                return;
+            }
+
+            filteredUsers.forEach(u => {
+                const userEl = document.createElement('div');
+                userEl.className = 'flex items-center justify-between bg-gray-900 p-3 rounded-xl border border-gray-800 cursor-pointer hover:border-pink-500 transition';
+                userEl.onclick = () => viewUserProfile(u.username);
+                userEl.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <img src="${u.avatar}" class="w-10 h-10 rounded-full object-cover">
+                        <div>
+                            <p class="font-bold text-sm">@${u.username}</p>
+                            <p class="text-xs text-gray-400 truncate max-w-[180px]">${u.bio || 'Brak opisu'}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs text-pink-400 font-semibold">${u.followers ? u.followers.length : 0} obs</span>
+                `;
+                resultsContainer.appendChild(userEl);
+            });
+        }
+
+        function viewUserProfile(username) {
+            renderProfile(username);
+            switchTab('profile');
+        }
+
+        // OBSŁUGA OBSERWOWANIA (FOLLOW)
+        function toggleFollow() {
+            if (!viewedProfileUser || viewedProfileUser === currentUser) return;
+
+            const targetUser = users.find(u => u.username === viewedProfileUser);
+            const me = users.find(u => u.username === currentUser);
+
+            if (!targetUser || !me) return;
+
+            if (!targetUser.followers) targetUser.followers = [];
+            if (!me.following) me.following = [];
+
+            const index = targetUser.followers.indexOf(currentUser);
+
+            if (index > -1) {
+                targetUser.followers.splice(index, 1);
+                const myIndex = me.following.indexOf(viewedProfileUser);
+                if (myIndex > -1) me.following.splice(myIndex, 1);
+            } else {
+                targetUser.followers.push(currentUser);
+                me.following.push(viewedProfileUser);
+            }
+
+            localStorage.setItem('instaclip_users', JSON.stringify(users));
+            renderProfile(viewedProfileUser);
+        }
+
+        // ZMIANA ZAKŁADEK W PROFILU
+        function switchProfileTab(tab) {
+            currentProfileTab = tab;
+            const btnMy = document.getElementById('tab-btn-my');
+            const btnSaved = document.getElementById('tab-btn-saved');
+
+            if(tab === 'my') {
+                btnMy.className = 'text-xs font-semibold text-pink-500 border-b-2 border-pink-500 pb-1';
+                btnSaved.className = 'text-xs font-semibold text-gray-400 pb-1';
+            } else {
+                btnSaved.className = 'text-xs font-semibold text-pink-500 border-b-2 border-pink-500 pb-1';
+                btnMy.className = 'text-xs font-semibold text-gray-400 pb-1';
+            }
+
+            renderProfile(viewedProfileUser);
+        }
+
+        // STRONA PROFILU
+        function renderProfile(username) {
+            viewedProfileUser = username;
+            const user = users.find(u => u.username === username);
+            if (!user) return;
+
+            document.getElementById('profile-avatar').src = user.avatar;
+            document.getElementById('profile-username').innerText = `@${user.username}`;
+            document.getElementById('profile-bio').innerText = user.bio || 'Brak opisu profilu.';
+
+            // Liczniki
+            const userVideos = videos.filter(v => v.author === username);
+            document.getElementById('profile-posts-count').innerText = userVideos.length;
+            document.getElementById('profile-followers-count').innerText = user.followers ? user.followers.length : 0;
+            document.getElementById('profile-following-count').innerText = user.following ? user.following.length : 0;
+
+            // Przyciski Obserwuj / Wyloguj
+            const followBtn = document.getElementById('follow-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            if (username === currentUser) {
+                logoutBtn.classList.remove('hidden');
+                followBtn.classList.add('hidden');
+            } else {
+                logoutBtn.classList.add('hidden');
+                followBtn.classList.remove('hidden');
+
+                const isFollowing = user.followers && user.followers.includes(currentUser);
+                followBtn.innerText = isFollowing ? 'Obserwujesz' : 'Zaobserwuj';
+                followBtn.className = isFollowing ? 
+                    'flex-1 bg-gray-800 text-white font-semibold py-1.5 text-xs rounded-lg border border-gray-700' : 
+                    'flex-1 bg-pink-500 hover:bg-pink-600 text-white font-semibold py-1.5 text-xs rounded-lg transition';
+            }
+
+            // Siatka filmów (Moje / Zapisane)
+            const grid = document.getElementById('profile-videos-grid');
+            grid.innerHTML = '';
+
+            let displayVideos = [];
+
+            if (currentProfileTab === 'my') {
+                displayVideos = videos.filter(v => v.author === username && (v.visibility === 'public' || username === currentUser));
+            } else {
+                const savedIds = user.savedVideos || [];
+                displayVideos = videos.filter(v => savedIds.includes(v.id));
+            }
+
+            if(displayVideos.length === 0) {
+                grid.innerHTML = `<p class="col-span-3 text-xs text-gray-500 text-center py-6">Brak filmów w tej sekcji.</p>`;
+                return;
+            }
+
+            displayVideos.forEach(v => {
+                const vidBox = document.createElement('div');
+                vidBox.className = 'relative aspect-[9/16] bg-gray-900 rounded-lg overflow-hidden border border-gray-800 cursor-pointer';
+                vidBox.onclick = () => openSingleVideo(v);
+                vidBox.innerHTML = `
+                    <video src="${v.url}" class="w-full h-full object-cover pointer-events-none"></video>
+                    ${v.visibility === 'private' ? '<span class="absolute top-1 right-1 bg-black/60 p-1 rounded text-[10px] text-yellow-400"><i class="fa-solid fa-lock"></i></span>' : ''}
+                    <div class="absolute bottom-1 left-1 flex items-center space-x-1 text-[10px] bg-black/50 px-1.5 py-0.5 rounded">
+                        <i class="fa-solid fa-heart text-red-500"></i>
+                        <span>${v.likes.length}</span>
+                    </div>
+                `;
+                grid.appendChild(vidBox);
+            });
+        }
+
+        // PODGLĄD POJEDYNCZEGO FILMU
+        function openSingleVideo(video) {
+            const container = document.getElementById('single-video-container');
+            container.innerHTML = '';
+            container.appendChild(createVideoCard(video));
+            document.getElementById('single-video-modal').classList.remove('hidden');
+        }
+
+        function closeSingleVideo() {
+            document.getElementById('single-video-modal').classList.add('hidden');
+            document.getElementById('single-video-container').innerHTML = '';
+        }
+
+        // SPRAWDZENIE SESJI PO POWROCIE
+        window.onload = function() {
+            if (currentUser && users.some(u => u.username === currentUser)) {
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('login-username').value = currentUser;
+                document.getElementById('auth-subtitle').innerText = `Witaj ponownie @${currentUser}! Potwierdź hasło.`;
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
+
